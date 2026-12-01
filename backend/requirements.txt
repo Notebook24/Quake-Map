@@ -1,0 +1,23 @@
+# Web API
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic-settings>=2.2
+
+# Database
+sqlalchemy>=2.0
+geoalchemy2>=0.14
+psycopg2-binary>=2.9
+
+# Geospatial + routing (written against OSMnx 2.x)
+osmnx>=2.0,<3
+networkx>=3.2
+geopandas>=1.0
+shapely>=2.0
+pandas>=2.0
+numpy
+scipy            # needed by osmnx.nearest_nodes on projected graphs
+scikit-learn     # needed by osmnx.nearest_nodes on unprojected (lat/lon) graphs
+
+# Config + tests
+pyyaml>=6.0
+pytest>=8.0

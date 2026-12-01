@@ -1,0 +1,25 @@
+# Study areas. THE ONLY PLACE city names should appear - never hard-code
+# "Marikina" in Python or React code.
+#
+# Used by:
+#   backend/app/config.py            -> loads this file
+#   backend/scripts/*.py             -> --area marikina looks the area up here
+#   backend/app/routers/areas.py     -> GET /areas serves it to the frontend
+#   frontend AreaSelector.jsx        -> builds the dropdown + recenters the map
+#
+# Fields:
+#   name     : place name Nominatim/OSMnx can geocode (check on nominatim.openstreetmap.org)
+#   center   : [latitude, longitude] for the initial map view
+#   zoom     : initial Leaflet zoom level
+#   utm_epsg : metric projection used for buffers/distances (Luzon = UTM zone 51N = 32651)
+marikina:
+  name: "Marikina City, Metro Manila, Philippines"
+  center: [14.6507, 121.1029]
+  zoom: 13
+  utm_epsg: 32651
+
+pasig:
+  name: "Pasig City, Metro Manila, Philippines"
+  center: [14.5764, 121.0851]
+  zoom: 13
+  utm_epsg: 32651

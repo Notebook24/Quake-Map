@@ -1,0 +1,120 @@
+// App.jsx - the top-level component. It OWNS the state and wires everything together:
+//
+//   areas / area ........ which city is shown        (AreaSelector, MapView)
+//   active .............. which layers are switched on (LayerControl -> layer components)
+//   origin, target, mode  what the user is asking     (map click, RoutePanel -> useNearest)
+//
+// DATA FLOW:  user click -> App state -> useNearest -> api/client.js -> FastAPI /nearest
+//             -> result -> route line on MapView + numbers in RoutePanel
+import { useCallback, useEffect, useState } from "react";
+import { API_URL, getAreas } from "./api/client";
+import AreaSelector from "./components/AreaSelector";
+import CoverageLayer from "./components/CoverageLayer";
+import FacilityLayer from "./components/FacilityLayer";
+import HazardLayer from "./components/HazardLayer";
+import LayerControl from "./components/LayerControl";
+import Legend from "./components/Legend";
+import MapView from "./components/MapView";
+import RoutePanel from "./components/RoutePanel";
+import { DEFAULT_ACTIVE, FACILITY_LAYERS, HAZARD_LAYERS } from "./config/layers";
+import { useNearest } from "./hooks/useNearest";
+
+export default function App() {
+  const [areas, setAreas] = useState([]);
+  const [areaKey, setAreaKey] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+
+  const [active, setActive] = useState(new Set(DEFAULT_ACTIVE));
+  const [coverage, setCoverage] = useState({ type: "hospital", threshold: 2000 });
+
+  const [origin, setOrigin] = useState(null);
+  const [target, setTarget] = useState("hospital");
+  const [mode, setMode] = useState("drive");
+  const nearest = useNearest();
+
+  // Load the area list once.
+  useEffect(() => {
+    getAreas()
+      .then((a) => {
+        setAreas(a);
+        setAreaKey(a[0]?.key ?? null);
+      })
+      .catch((e) => setLoadError(e.message));
+  }, []);
+
+  // Re-ask the API whenever the question changes.
+  useEffect(() => {
+    if (origin && areaKey) nearest.run({ lat: origin.lat, lon: origin.lon, type: target, mode, area: areaKey });
+    else nearest.clear();
+  }, [origin, target, mode, areaKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle = useCallback((id) => {
+    setActive((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }, []);
+
+  const changeArea = (key) => {
+    setOrigin(null);
+    setAreaKey(key);
+  };
+
+  const area = areas.find((a) => a.key === areaKey);
+
+  if (loadError) {
+    return (
+      <div className="splash">
+        <h1>Can't reach the API</h1>
+        <p>Tried {API_URL}. Is the backend running, and is VITE_API_URL correct?</p>
+        <p className="error">{loadError}</p>
+      </div>
+    );
+  }
+  if (!area) return <div className="splash"><p>Loading map...</p></div>;
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <header>
+          <h1>Quake Map</h1>
+          <p>Where help is, how to reach it, and what an earthquake could cut off.</p>
+        </header>
+        <AreaSelector areas={areas} value={areaKey} onChange={changeArea} />
+        <RoutePanel
+          target={target} onTarget={setTarget} mode={mode} onMode={setMode}
+          origin={origin} result={nearest.result} loading={nearest.loading} error={nearest.error}
+          onClear={() => setOrigin(null)}
+        />
+        <LayerControl active={active} onToggle={toggle} coverage={coverage} onCoverageChange={setCoverage} />
+        <footer>
+          Map data &copy; OpenStreetMap contributors. Hazard data from PHIVOLCS / GeoRisk PH where loaded.
+          Not an official evacuation guide: follow LGU and PHIVOLCS advisories.
+        </footer>
+      </aside>
+
+      <main className="stage">
+        <MapView
+          area={area}
+          origin={origin}
+          route={nearest.result?.route}
+          destination={nearest.result?.facility}
+          onMapClick={(lat, lon) => setOrigin({ lat, lon })}
+        >
+          {/* Hazards first so they sit UNDER the facility dots. */}
+          {HAZARD_LAYERS.filter((h) => active.has(`hazard:${h.id}`)).map((h) => (
+            <HazardLayer key={h.id} areaKey={areaKey} layer={h} />
+          ))}
+          {active.has("coverage") && (
+            <CoverageLayer areaKey={areaKey} type={coverage.type} threshold={coverage.threshold} />
+          )}
+          {FACILITY_LAYERS.filter((l) => active.has(l.id)).map((l) => (
+            <FacilityLayer key={l.id} areaKey={areaKey} layer={l} />
+          ))}
+        </MapView>
+        <Legend active={active} hasRoute={!!nearest.result} />
+      </main>
+    </div>
+  );
+}

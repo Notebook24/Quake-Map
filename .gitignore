@@ -1,0 +1,29 @@
+reas.yaml# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets - never commit real .env files (commit .env.example instead)
+.env
+backend/.env
+frontend/.env
+
+# Node
+node_modules/
+frontend/dist/
+
+# Data: big raw downloads stay local.
+data/raw/*
+!data/raw/.gitkeep
+# NOTE: data/graphs/*.graphml is NOT ignored on purpose. The deployed API
+# (Render/Railway) loads the road graph from this folder, so Marikina's graph
+# must be in the repo. When graphs get large (full NCR), switch to building
+# the graph at deploy time or loading it from object storage.
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+.ipynb_checkpoints/

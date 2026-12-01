@@ -1,0 +1,88 @@
+/* index.css - layout and look. Palette: ink for text, one blue for "your route",
+   facility colors come from config/layers.js. Light and dark follow the device setting. */
+:root {
+  --ink: #17212b;
+  --muted: #5d6b78;
+  --paper: #f4f6f5;
+  --panel: #ffffff;
+  --line: #d6dcd9;
+  --accent: #0b5fff;
+  --danger: #b42318;
+  --radius: 6px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e8edf1;
+    --muted: #9aa8b4;
+    --paper: #12181e;
+    --panel: #1b232b;
+    --line: #2f3b46;
+    --accent: #6b9bff;
+    --danger: #ff8a80;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.45;
+}
+
+.app { display: grid; grid-template-columns: 340px 1fr; height: 100%; }
+.sidebar {
+  overflow-y: auto; padding: 18px 16px 24px; background: var(--paper);
+  border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px;
+}
+.stage { position: relative; min-height: 0; }
+.map { height: 100%; width: 100%; }
+
+h1 { font-size: 1.35rem; margin: 0 0 2px; letter-spacing: -0.01em; }
+h2 { font-size: 1rem; margin: 0 0 10px; }
+header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.field.grow { flex: 1; }
+select {
+  font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 7px 8px; min-width: 0;
+}
+select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; gap: 8px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.hint { margin: 10px 0 0; color: var(--muted); font-size: 0.88rem; }
+.error { color: var(--danger); font-size: 0.88rem; margin: 10px 0 0; }
+.result { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.result .name { margin: 0; font-weight: 600; }
+.result .big { margin: 2px 0; font-size: 1.9rem; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+.result .meta { margin: 0; font-size: 0.88rem; color: var(--muted); }
+.result .note { margin: 10px 0 0; font-size: 0.78rem; color: var(--muted); }
+button.link { background: none; border: 0; padding: 0; margin-top: 10px; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+
+.layers fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 10px 0 6px; }
+.layers legend { padding: 0 6px 0 0; font-weight: 600; font-size: 0.88rem; }
+.check { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 0.92rem; cursor: pointer; }
+.check i, .legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: none; }
+i.swatch-line { width: 16px; height: 4px; border-radius: 2px; }
+i.swatch-gap { width: 14px; height: 10px; border-radius: 2px; background: rgba(208, 0, 0, 0.25); border: 1px dashed #9d0208; }
+
+.legend {
+  position: absolute; left: 12px; bottom: 24px; z-index: 500; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px;
+  font-size: 0.8rem; max-height: 40%; overflow-y: auto;
+}
+.legend div { display: flex; align-items: center; gap: 7px; padding: 1px 0; }
+
+footer { margin-top: auto; font-size: 0.75rem; color: var(--muted); }
+.splash { display: grid; place-content: center; height: 100%; padding: 24px; text-align: center; }
+
+/* Phones: map on top, controls underneath. */
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; }
+  .stage { order: -1; }
+  .sidebar { border-right: 0; border-top: 1px solid var(--line); }
+}
