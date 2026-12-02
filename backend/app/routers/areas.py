@@ -15,4 +15,5 @@ router = APIRouter(tags=["areas"])
 
 @router.get("/areas", response_model=list[AreaInfo])
 def list_areas():
-    return [AreaInfo(key=k, name=v["name"], center=v["center"], zoom=v["zoom"]) for k, v in AREAS.items()]
+    return [AreaInfo(key=k, name=v["name"], center=v["center"], zoom=v["zoom"],
+                     city=v.get("city", ""), province=v.get("province", "")) for k, v in AREAS.items()]

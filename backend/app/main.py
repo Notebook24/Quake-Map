@@ -19,7 +19,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import engine
-from app.routers import areas, coverage, facilities, hazards, nearest, resilience
+from app.routers import areas, coverage, directions, facilities, hazards, nearest, resilience
 from app.services.graph import GraphNotFound, preload
 
 logging.basicConfig(level=logging.INFO)
@@ -51,6 +51,7 @@ app.add_middleware(
 app.include_router(areas.router)
 app.include_router(facilities.router)
 app.include_router(nearest.router)
+app.include_router(directions.router)
 app.include_router(coverage.router)
 app.include_router(hazards.router)
 app.include_router(resilience.router)

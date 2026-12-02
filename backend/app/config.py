@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5173"
     default_area: str = "marikina"
     slowdown_factor: float = 1.0
+    # Nominatim (place search) REQUIRES an identifying User-Agent. Put your app name + email in .env.
+    nominatim_user_agent: str = "quake-map/0.1 (set NOMINATIM_USER_AGENT in backend/.env)"
 
     areas_file: Path = PROJECT_ROOT / "config" / "areas.yaml"
     graph_dir: Path = PROJECT_ROOT / "data" / "graphs"

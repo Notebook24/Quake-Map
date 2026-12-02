@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { API_URL, getAreas } from "./api/client";
 import AreaSelector from "./components/AreaSelector";
 import CoverageLayer from "./components/CoverageLayer";
+import DirectionsPanel from "./components/DirectionsPanel";
 import FacilityLayer from "./components/FacilityLayer";
 import HazardLayer from "./components/HazardLayer";
 import LayerControl from "./components/LayerControl";
@@ -31,6 +32,15 @@ export default function App() {
   const [target, setTarget] = useState("hospital");
   const [mode, setMode] = useState("drive");
   const nearest = useNearest();
+
+  // Directions panel: `directionsTo` is the place whose card button was pressed.
+  const [directionsTo, setDirectionsTo] = useState(null);
+  const [directionsOpen, setDirectionsOpen] = useState(false);
+  const [directions, setDirections] = useState(null); // {result, from, to} once a route is found
+  const openDirections = useCallback((place) => {
+    setDirectionsTo({ label: place.name ?? "Selected place", lat: place.lat, lon: place.lon });
+    setDirectionsOpen(true);
+  }, []);
 
   // Load the area list once.
   useEffect(() => {
@@ -58,6 +68,8 @@ export default function App() {
 
   const changeArea = (key) => {
     setOrigin(null);
+    setDirectionsOpen(false);
+    setDirections(null);
     setAreaKey(key);
   };
 
@@ -100,6 +112,7 @@ export default function App() {
           origin={origin}
           route={nearest.result?.route}
           destination={nearest.result?.facility}
+          directions={directions}
           onMapClick={(lat, lon) => setOrigin({ lat, lon })}
         >
           {/* Hazards first so they sit UNDER the facility dots. */}
@@ -110,10 +123,19 @@ export default function App() {
             <CoverageLayer areaKey={areaKey} type={coverage.type} threshold={coverage.threshold} />
           )}
           {FACILITY_LAYERS.filter((l) => active.has(l.id)).map((l) => (
-            <FacilityLayer key={l.id} areaKey={areaKey} layer={l} />
+            <FacilityLayer key={l.id} areaKey={areaKey} area={area} layer={l} onDirections={openDirections} />
           ))}
         </MapView>
         <Legend active={active} hasRoute={!!nearest.result} />
+        {directionsOpen && (
+          <DirectionsPanel
+            areaKey={areaKey}
+            initialTo={directionsTo}
+            mapPin={origin}
+            onResult={setDirections}
+            onClose={() => { setDirectionsOpen(false); setDirections(null); }}
+          />
+        )}
       </main>
     </div>
   );

@@ -6,8 +6,9 @@
 // Leaflet markers/centers use [latitude, longitude]. react-leaflet's <GeoJSON> converts for you;
 // when you build a marker by hand, swap them.
 import { useEffect } from "react";
-import { CircleMarker, GeoJSON, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
-import { ROUTE_COLOR } from "../config/layers";
+import L from "leaflet";
+import { CircleMarker, GeoJSON, MapContainer, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { DIRECTIONS_COLOR, ROUTE_COLOR } from "../config/layers";
 
 function Recenter({ center, zoom, areaKey }) {
   const map = useMap();
@@ -18,12 +19,30 @@ function Recenter({ center, zoom, areaKey }) {
   return null;
 }
 
+// Zoom to a newly found Directions route so the whole trip is visible.
+function FitRoute({ geometry }) {
+  const map = useMap();
+  useEffect(() => {
+    if (geometry) map.fitBounds(L.geoJSON(geometry).getBounds(), { padding: [60, 60] });
+  }, [geometry]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+function Pin({ point, letter }) {
+  return (
+    <CircleMarker center={[point.lat, point.lon]} radius={11}
+      pathOptions={{ color: "#fff", weight: 2, fillColor: DIRECTIONS_COLOR, fillOpacity: 1 }}>
+      <Tooltip permanent direction="center" className="pin-label">{letter}</Tooltip>
+    </CircleMarker>
+  );
+}
+
 function ClickCatcher({ onClick }) {
   useMapEvents({ click: (e) => onClick(e.latlng.lat, e.latlng.lng) });
   return null;
 }
 
-export default function MapView({ area, origin, route, destination, onMapClick, children }) {
+export default function MapView({ area, origin, route, destination, directions, onMapClick, children }) {
   return (
     <MapContainer center={area.center} zoom={area.zoom} className="map" zoomControl>
       <TileLayer
@@ -47,6 +66,16 @@ export default function MapView({ area, origin, route, destination, onMapClick, 
       {destination && (
         <CircleMarker center={[destination.lat, destination.lon]} radius={11}
           pathOptions={{ color: ROUTE_COLOR, weight: 3, fillOpacity: 0 }} />
+      )}
+      {/* Directions panel route: A = start, B = destination */}
+      {directions && (
+        <>
+          <GeoJSON key={`dir-${directions.result.minutes}-${directions.result.distance_m}`} data={directions.result.route}
+            style={{ color: DIRECTIONS_COLOR, weight: 6, opacity: 0.9 }} />
+          <FitRoute geometry={directions.result.route} />
+          <Pin point={directions.from} letter="A" />
+          <Pin point={directions.to} letter="B" />
+        </>
       )}
       {origin && (
         <CircleMarker center={[origin.lat, origin.lon]} radius={7}

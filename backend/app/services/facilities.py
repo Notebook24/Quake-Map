@@ -7,6 +7,9 @@ WHAT IT DOES
         * OSM shelters + assembly points (table facilities)
         * your LGU/MDRRMO list           (table evacuation_centers)
     so the map shows both as one layer. Every other type is a plain filter.
+    list_facilities() also returns what the hover/click place card needs:
+        attributes : address/photo/phone tags from OSM (or barangay/capacity for local centers)
+        risks      : hazard zones the facility sits in (filled by scripts/precompute.py)
 
 USED BY
     routers/facilities.py, routers/nearest.py, routers/resilience.py
@@ -16,12 +19,17 @@ from sqlalchemy.orm import Session
 
 OSM_EVACUATION_TYPES = ["shelter", "assembly_point"]
 
+# `src` remembers which table a row came from (risks only exist for OSM facilities).
 _POINTS_SQL = """
     WITH pts AS (
-        SELECT id, name, type, geom FROM facilities
+        SELECT id, osm_id, name, type, geom, attributes, 'osm' AS src FROM facilities
         WHERE area = :area AND type = ANY(:types)
         UNION ALL
-        SELECT id, name, 'evacuation' AS type, geom FROM evacuation_centers
+        SELECT id, NULL::text, name, 'evacuation', geom,
+               jsonb_build_object('barangay', barangay, 'capacity', capacity,
+                                  'verified', verified, 'source', source),
+               'local'
+        FROM evacuation_centers
         WHERE area = :area AND :inc_evac
     )
 """
@@ -33,8 +41,16 @@ def _params(area: str, ftype: str) -> dict:
 
 
 def list_facilities(db: Session, area: str, ftype: str, limit: int = 2000) -> list[dict]:
-    """All points of one type, with GeoJSON geometry (for drawing on the map)."""
-    sql = _POINTS_SQL + "SELECT id, name, type, ST_AsGeoJSON(geom) AS geojson FROM pts LIMIT :limit"
+    """All points of one type, with GeoJSON geometry and place-card details."""
+    sql = _POINTS_SQL + """
+        SELECT p.id, p.osm_id, p.name, p.type, p.attributes, ST_AsGeoJSON(p.geom) AS geojson,
+               (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                           'hazard_type', r.hazard_type, 'severity', r.severity)), '[]'::jsonb)
+                FROM facility_risk r
+                WHERE p.src = 'osm' AND r.facility_id = p.id) AS risks
+        FROM pts p
+        LIMIT :limit
+    """
     rows = db.execute(text(sql), {**_params(area, ftype), "limit": limit}).mappings().all()
     return [dict(r) for r in rows]
 

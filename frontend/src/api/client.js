@@ -27,5 +27,7 @@ export const getNearest = ({ lat, lon, type, mode, area }) =>
 export const getHazards = (area, hazard_type) => request("/hazards", { params: { area, hazard_type } });
 export const getCoverage = (area, type, threshold_m) =>
   request("/coverage", { params: { area, type, threshold_m } });
+export const geocode = (q, area) => request("/geocode", { params: { q, area } });
+export const getRoute = (params) => request("/route", { params });
 export const getCritical = (area) => request("/resilience/critical", { params: { area } });
 export const blockRoads = (body) => request("/resilience/block", { method: "POST", body });

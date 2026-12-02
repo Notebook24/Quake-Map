@@ -25,6 +25,8 @@ class AreaInfo(BaseModel):
     name: str
     center: list[float]   # [lat, lon]  <- Leaflet order
     zoom: int
+    city: str
+    province: str
 
 
 class FacilityOut(BaseModel):
@@ -63,3 +65,22 @@ class BlockResult(BaseModel):
     mean_extra_minutes: float    # extra travel time for nodes that still can reach one
     max_extra_minutes: float
     isolated_points: dict        # GeoJSON MultiPoint (coordinates [lon, lat]), capped for payload size
+
+
+class RouteResult(BaseModel):
+    """Reply of GET /route: a route between any two points (the Directions panel)."""
+    origin: LatLon
+    destination: LatLon
+    distance_m: float
+    minutes: float
+    mode: str
+    slowdown_factor: float
+    route: dict                  # GeoJSON LineString geometry: coordinates are [lon, lat]
+    note: str
+
+
+class GeocodeHit(BaseModel):
+    """One place-search result from GET /geocode."""
+    label: str
+    lat: float
+    lon: float

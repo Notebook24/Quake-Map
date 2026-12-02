@@ -28,7 +28,8 @@ def facilities(
     area = area or settings.default_area
     get_area(area)  # raises a clear error for unknown areas
     feats = [
-        feature(r["geojson"], {"id": r["id"], "name": r["name"], "type": r["type"]})
+        feature(r["geojson"], {"id": r["id"], "osm_id": r["osm_id"], "name": r["name"], "type": r["type"],
+                               "attributes": r["attributes"] or {}, "risks": r["risks"] or []})
         for r in list_facilities(db, area, type, limit)
     ]
     return feature_collection(feats)

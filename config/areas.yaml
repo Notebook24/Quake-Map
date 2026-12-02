@@ -11,15 +11,20 @@
 #   name     : place name Nominatim/OSMnx can geocode (check on nominatim.openstreetmap.org)
 #   center   : [latitude, longitude] for the initial map view
 #   zoom     : initial Leaflet zoom level
+#   city/province : shown on place cards when OSM has no address tags
 #   utm_epsg : metric projection used for buffers/distances (Luzon = UTM zone 51N = 32651)
 marikina:
   name: "Marikina City, Metro Manila, Philippines"
   center: [14.6507, 121.1029]
   zoom: 13
   utm_epsg: 32651
+  city: "Marikina City"
+  province: "Metro Manila"   # NCR has no provinces; shown on place cards
 
 pasig:
   name: "Pasig City, Metro Manila, Philippines"
   center: [14.5764, 121.0851]
   zoom: 13
   utm_epsg: 32651
+  city: "Pasig City"
+  province: "Metro Manila"

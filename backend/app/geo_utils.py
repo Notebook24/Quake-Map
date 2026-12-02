@@ -6,10 +6,13 @@ USED BY
     - scripts/ingest_*.py, precompute.py : get_boundary() = the city outline
 """
 import json
+import time
 from functools import lru_cache
 
 import geopandas as gpd
 import osmnx as ox
+import requests
+from osmnx._errors import ResponseStatusCodeError
 
 from app.config import get_area
 
@@ -34,3 +37,20 @@ def get_boundary(area: str) -> gpd.GeoDataFrame:
     """
     gdf = ox.geocode_to_gdf(get_area(area)["name"])
     return gdf[["geometry"]].to_crs(4326)
+
+
+def with_retries(fn, *args, tries: int = 5, wait: int = 20, **kwargs):
+    """
+    Call fn(*args); if the public Overpass server is busy (502/504/429) or the network
+    hiccups (TLS timeout, dropped connection), wait and retry with doubling delays
+    (20s, 40s, 80s, 160s). USED BY scripts/ingest_osm.py and scripts/build_graph.py.
+    """
+    for attempt in range(1, tries + 1):
+        try:
+            return fn(*args, **kwargs)
+        except (ResponseStatusCodeError, requests.exceptions.RequestException) as e:
+            if attempt == tries:
+                raise
+            delay = wait * 2 ** (attempt - 1)
+            print(f"  Download failed ({type(e).__name__}). Retry {attempt}/{tries - 1} in {delay}s ...")
+            time.sleep(delay)

@@ -20,6 +20,7 @@ import argparse
 import osmnx as ox
 
 from app.config import get_area, settings
+from app.geo_utils import with_retries
 
 WALK_KPH = 4.5          # typical walking speed
 FALLBACK_DRIVE_KPH = 30 # for roads with no maxspeed tag and no highway-type average
@@ -28,7 +29,7 @@ FALLBACK_DRIVE_KPH = 30 # for roads with no maxspeed tag and no highway-type ave
 def build(area: str, mode: str) -> None:
     cfg = get_area(area)
     print(f"Downloading {mode} network for {cfg['name']} ...")
-    G = ox.graph_from_place(cfg["name"], network_type=mode)
+    G = with_retries(ox.graph_from_place, cfg["name"], network_type=mode)
 
     if mode == "drive":
         G = ox.routing.add_edge_speeds(G, fallback=FALLBACK_DRIVE_KPH)   # km/h

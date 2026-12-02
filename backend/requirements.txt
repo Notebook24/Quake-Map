@@ -20,4 +20,6 @@ scikit-learn     # needed by osmnx.nearest_nodes on unprojected (lat/lon) graphs
 
 # Config + tests
 pyyaml>=6.0
+requests>=2.31   # used by services/geocode.py (already installed with osmnx)
 pytest>=8.0
+httpx>=0.27     # FastAPI's TestClient (tests only)
