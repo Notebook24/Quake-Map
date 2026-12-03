@@ -7,8 +7,11 @@
 // when you build a marker by hand, swap them.
 import { useEffect } from "react";
 import L from "leaflet";
-import { CircleMarker, GeoJSON, MapContainer, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import {
+  CircleMarker, GeoJSON, MapContainer, TileLayer, Tooltip, ZoomControl, useMap, useMapEvents,
+} from "react-leaflet";
 import { DIRECTIONS_COLOR, ROUTE_COLOR } from "../config/layers";
+import { IconZoomScale } from "./FacilityIcon";
 
 function Recenter({ center, zoom, areaKey }) {
   const map = useMap();
@@ -44,7 +47,9 @@ function ClickCatcher({ onClick }) {
 
 export default function MapView({ area, origin, route, destination, directions, onMapClick, children }) {
   return (
-    <MapContainer center={area.center} zoom={area.zoom} className="map" zoomControl>
+    // Zoom buttons live bottom-right so the place panel (top-left) never covers them.
+    <MapContainer center={area.center} zoom={area.zoom} className="map" zoomControl={false}>
+      <ZoomControl position="bottomright" />
       <TileLayer
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -52,6 +57,7 @@ export default function MapView({ area, origin, route, destination, directions, 
       />
       <Recenter center={area.center} zoom={area.zoom} areaKey={area.key} />
       <ClickCatcher onClick={onMapClick} />
+      <IconZoomScale />
 
       {children}
 

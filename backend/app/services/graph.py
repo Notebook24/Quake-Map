@@ -8,7 +8,7 @@ WHAT IT DOES
        because routing only works between graph nodes, not arbitrary points.
 
 THE FILE IS CREATED BY
-    scripts/build_graph.py (run once per area; re-run to refresh roads).
+    scripts/build_graph.py (run once per area and mode; re-run to refresh roads).
 
 USED BY
     - main.py               : preload() at startup
@@ -16,22 +16,28 @@ USED BY
     - routers/resilience.py : get_graph, snap_to_edges
     - scripts/precompute.py : get_graph
     graph.py does NOT calculate routes; routing.py / coverage.py / resilience.py do.
+
+MISSING GRAPH
+    GraphNotFound carries a SHORT MESSAGE FOR USERS (the routers send it to the browser as-is).
+    The developer instructions (which command to run) go to the server log instead.
 """
 import logging
 
 import networkx as nx
 import osmnx as ox
 
-from app.config import settings
+from app.config import AREAS, settings
 
 log = logging.getLogger(__name__)
 
 # {(area, mode): graph}. Memory note: Marikina is small; all of NCR is not.
 _graphs: dict[tuple[str, str], nx.MultiDiGraph] = {}
 
+_MODE_WORD = {"drive": "driving", "walk": "walking"}
+
 
 class GraphNotFound(Exception):
-    """The .graphml file hasn't been built yet."""
+    """The .graphml file hasn't been built yet. str(e) is safe to show to users."""
 
 
 def graph_path(area: str, mode: str):
@@ -41,8 +47,14 @@ def graph_path(area: str, mode: str):
 def load_graph(area: str, mode: str = "drive") -> nx.MultiDiGraph:
     path = graph_path(area, mode)
     if not path.exists():
+        # Developer hint goes to the server log; the user gets a plain sentence.
+        log.warning("No graph at %s. Build it: python -m scripts.build_graph --area %s --mode %s",
+                    path, area, mode)
+        place = AREAS.get(area, {}).get("city") or area
+        other = "driving" if mode == "walk" else "walking"
         raise GraphNotFound(
-            f"No graph at {path}. Build it: python -m scripts.build_graph --area {area} --mode {mode}"
+            f"No data for {_MODE_WORD.get(mode, mode)} in {place} yet. "
+            f"Try {other} instead, or check back later."
         )
     log.info("Loading graph %s", path)
     G = ox.load_graphml(path)

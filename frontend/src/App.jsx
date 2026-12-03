@@ -3,6 +3,7 @@
 //   areas / area ........ which city is shown        (AreaSelector, MapView)
 //   active .............. which layers are switched on (LayerControl -> layer components)
 //   origin, target, mode  what the user is asking     (map click, RoutePanel -> useNearest)
+//   selected ............ the place whose detail panel is open (dot click -> PlaceCard)
 //
 // DATA FLOW:  user click -> App state -> useNearest -> api/client.js -> FastAPI /nearest
 //             -> result -> route line on MapView + numbers in RoutePanel
@@ -16,6 +17,7 @@ import HazardLayer from "./components/HazardLayer";
 import LayerControl from "./components/LayerControl";
 import Legend from "./components/Legend";
 import MapView from "./components/MapView";
+import PlaceCard from "./components/PlaceCard";
 import RoutePanel from "./components/RoutePanel";
 import { DEFAULT_ACTIVE, FACILITY_LAYERS, HAZARD_LAYERS } from "./config/layers";
 import { useNearest } from "./hooks/useNearest";
@@ -33,13 +35,18 @@ export default function App() {
   const [mode, setMode] = useState("drive");
   const nearest = useNearest();
 
-  // Directions panel: `directionsTo` is the place whose card button was pressed.
+  // Detail panel: {place, layer} for the dot the user clicked, or null.
+  const [selected, setSelected] = useState(null);
+  const selectPlace = useCallback((place, layer) => setSelected({ place, layer }), []);
+
+  // Directions panel: `directionsTo` is the place whose Directions button was pressed.
   const [directionsTo, setDirectionsTo] = useState(null);
   const [directionsOpen, setDirectionsOpen] = useState(false);
   const [directions, setDirections] = useState(null); // {result, from, to} once a route is found
   const openDirections = useCallback((place) => {
     setDirectionsTo({ label: place.name ?? "Selected place", lat: place.lat, lon: place.lon });
     setDirectionsOpen(true);
+    setSelected(null); // like Google Maps: the Directions panel replaces the place panel
   }, []);
 
   // Load the area list once.
@@ -68,6 +75,7 @@ export default function App() {
 
   const changeArea = (key) => {
     setOrigin(null);
+    setSelected(null);
     setDirectionsOpen(false);
     setDirections(null);
     setAreaKey(key);
@@ -123,10 +131,20 @@ export default function App() {
             <CoverageLayer areaKey={areaKey} type={coverage.type} threshold={coverage.threshold} />
           )}
           {FACILITY_LAYERS.filter((l) => active.has(l.id)).map((l) => (
-            <FacilityLayer key={l.id} areaKey={areaKey} area={area} layer={l} onDirections={openDirections} />
+            <FacilityLayer key={l.id} areaKey={areaKey} area={area} layer={l} onSelect={selectPlace} />
           ))}
         </MapView>
         <Legend active={active} hasRoute={!!nearest.result} />
+        {selected && (
+          <PlaceCard
+            key={`${selected.layer.id}-${selected.place.id}`}
+            place={selected.place}
+            layer={selected.layer}
+            area={area}
+            onDirections={openDirections}
+            onClose={() => setSelected(null)}
+          />
+        )}
         {directionsOpen && (
           <DirectionsPanel
             areaKey={areaKey}

@@ -2,6 +2,16 @@
 // The API URL comes from VITE_API_URL (.env locally, Vercel dashboard when deployed).
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
+// FastAPI errors look like {"detail": "..."} (our own messages) or {"detail": [{loc, msg}, ...]}
+// (input validation). Turn both into one readable line instead of "Request failed (422)".
+function errorText(err, status) {
+  if (typeof err.detail === "string") return err.detail;
+  if (Array.isArray(err.detail) && err.detail.length) {
+    return err.detail.map((d) => `${(d.loc ?? []).slice(1).join(".") || "input"}: ${d.msg}`).join("; ");
+  }
+  return `Request failed (${status})`;
+}
+
 async function request(path, { params, method = "GET", body } = {}) {
   const qs = params
     ? "?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString()
@@ -12,9 +22,8 @@ async function request(path, { params, method = "GET", body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
-    // FastAPI errors look like {"detail": "..."}; show that message to the user.
     const err = await res.json().catch(() => ({}));
-    throw new Error(typeof err.detail === "string" ? err.detail : `Request failed (${res.status})`);
+    throw new Error(errorText(err, res.status));
   }
   return res.json();
 }

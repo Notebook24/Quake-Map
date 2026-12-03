@@ -1,7 +1,11 @@
 // RoutePanel.jsx - pick what you're looking for, then click the map.
 // Shows the nearest facility, road distance and estimated minutes returned by GET /nearest.
+// The "Find nearest" list holds every facility type, grouped like the layer checkboxes.
 // USED BY App.jsx. State (target, mode, result) lives in App.jsx / useNearest.
 import { FACILITY_LAYERS, NEAREST_TARGETS } from "../config/layers";
+
+const OPTIONS = FACILITY_LAYERS.filter((l) => NEAREST_TARGETS.includes(l.id));
+const GROUPS = [...new Set(OPTIONS.map((l) => l.group))];
 
 export default function RoutePanel({ target, onTarget, mode, onMode, origin, result, loading, error, onClear }) {
   return (
@@ -11,8 +15,12 @@ export default function RoutePanel({ target, onTarget, mode, onMode, origin, res
         <label className="field grow">
           <span>Find nearest</span>
           <select value={target} onChange={(e) => onTarget(e.target.value)}>
-            {FACILITY_LAYERS.filter((l) => NEAREST_TARGETS.includes(l.id)).map((l) => (
-              <option key={l.id} value={l.id}>{l.label}</option>
+            {GROUPS.map((g) => (
+              <optgroup key={g} label={g}>
+                {OPTIONS.filter((l) => l.group === g).map((l) => (
+                  <option key={l.id} value={l.id}>{l.label}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>

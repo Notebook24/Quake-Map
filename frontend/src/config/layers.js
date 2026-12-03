@@ -1,5 +1,6 @@
 // layers.js - every layer's name, color and group in ONE place.
-// To add a facility type: add it here AND to TAG_RULES in backend/scripts/ingest_osm.py.
+// To add a facility type: add it here AND to TAG_RULES in backend/scripts/ingest_osm.py
+// (and give it an icon in components/FacilityIcon.jsx).
 // `id` must equal the backend `type` value. `one` is the singular name used on place cards.
 // USED BY: LayerControl.jsx (checkboxes), FacilityLayer.jsx (marker color), PlaceCard.jsx, Legend.jsx, RoutePanel.jsx.
 
@@ -23,8 +24,9 @@ export const FACILITY_LAYERS = [
   { id: "landmark", label: "Landmarks", one: "Landmark", color: "#ae3ec9", group: "Landmarks" },
 ];
 
-// Facility types that make sense as "take me to the nearest ..."
-export const NEAREST_TARGETS = ["hospital", "clinic", "pharmacy", "fire_station", "police", "evacuation"];
+// Facility types offered in "Find nearest ...". Every facility type works (the backend accepts any
+// `type`), so this is simply all of them. To hide one, filter it out here.
+export const NEAREST_TARGETS = FACILITY_LAYERS.map((l) => l.id);
 
 export const HAZARD_LAYERS = [
   { id: "fault", label: "Active faults", color: "#b5179e" },
