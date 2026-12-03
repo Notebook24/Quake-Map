@@ -34,8 +34,10 @@ export const HAZARD_LAYERS = [
   { id: "earthquake_landslide", label: "Earthquake-induced landslide", color: "#7f5539" },
 ];
 
-export const COVERAGE_TYPES = ["hospital", "fire_station", "evacuation"];
-export const COVERAGE_THRESHOLDS = [1000, 2000, 3000];
+// Every facility type can be analysed; scripts/precompute.py must list the same types (COVERAGE_TYPES there).
+export const COVERAGE_TYPES = FACILITY_LAYERS.map((l) => l.id);
+// 1.0 km ... 10.0 km in 0.1 km steps (metres). Must equal THRESHOLDS_M in backend/scripts/precompute.py.
+export const COVERAGE_THRESHOLDS = Array.from({ length: 91 }, (_, i) => 1000 + i * 100);
 
 export const DEFAULT_ACTIVE = ["hospital", "evacuation"];
 export const ROUTE_COLOR = "#0b5fff";       // "nearest facility" route

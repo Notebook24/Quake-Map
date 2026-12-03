@@ -1,22 +1,9 @@
 // CoverageLayer.jsx - shades areas with NO facility within the chosen distance.
-// Data is precomputed (scripts/precompute.py) and read from GET /coverage.
-// USED BY App.jsx when "Coverage gaps" is on.
-import { useEffect, useState } from "react";
+// Data is precomputed (scripts/precompute.py), read from GET /coverage by hooks/useCoverage.js.
+// USED BY App.jsx when "Coverage gaps" is on. The status text lives in LayerControl.jsx.
 import { GeoJSON } from "react-leaflet";
-import { getCoverage } from "../api/client";
 
-export default function CoverageLayer({ areaKey, type, threshold }) {
-  const [data, setData] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setData(null);
-    getCoverage(areaKey, type, threshold).then((d) => !cancelled && setData(d)).catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [areaKey, type, threshold]);
-
+export default function CoverageLayer({ areaKey, type, threshold, data }) {
   if (!data || data.features.length === 0) return null;
 
   return (

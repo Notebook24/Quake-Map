@@ -12,11 +12,15 @@ so users get answers in milliseconds instead of waiting for minutes of computati
 
 RE-RUN WHEN inputs change: new OSM data, new hazard layer, corrected evacuation centers,
 or different thresholds. Old rows for the area are deleted first (no duplicates).
+
+COVERAGE NOTE: when a facility type covers the WHOLE city at some distance, there are no gap
+polygons to store. We then store one EMPTY polygon as a marker, so the API can tell
+"checked, fully covered" apart from "never calculated".
 """
 import argparse
 
 import geopandas as gpd
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Polygon
 from sqlalchemy import text
 
 from app.config import get_area
@@ -26,8 +30,11 @@ from app.services import coverage, resilience
 from app.services.facilities import OSM_EVACUATION_TYPES
 from app.services.graph import get_graph
 
-COVERAGE_TYPES = ["hospital", "fire_station", "evacuation"]
-THRESHOLDS_M = [1000, 2000, 3000]
+COVERAGE_TYPES = [   # keep in sync with FACILITY_LAYERS in frontend/src/config/layers.js
+    "hospital", "clinic", "pharmacy", "fire_station", "police", "evacuation", "school", "park", "fuel",
+    "substation", "water_tower", "cell_tower", "supermarket", "warehouse", "helipad", "dam", "landmark",
+]
+THRESHOLDS_M = list(range(1000, 10001, 100))   # 1.0 .. 10.0 km, keep equal to COVERAGE_THRESHOLDS in layers.js
 FAULT_BUFFER_M = 100   # PLACEHOLDER: how close to a fault trace counts as "at risk".
                        # Replace with the distance from official PHIVOLCS guidance.
 
@@ -44,23 +51,35 @@ def _points(area: str, ftype: str) -> gpd.GeoDataFrame:
 def run_coverage(area: str) -> None:
     utm = get_area(area)["utm_epsg"]
     boundary = get_boundary(area)
+    city_area = boundary.to_crs(utm).geometry.union_all().area
     rows = []
     for ftype in COVERAGE_TYPES:
         pts = _points(area, ftype)
         if pts.empty:
             print(f"  (no '{ftype}' points, skipping)")
             continue
+        print(f"  {ftype}: {len(pts)} point(s)")
+        covered = False   # once the whole city is covered at distance d, every larger distance is too
         for t in THRESHOLDS_M:
-            gap = coverage.buffer_gaps(pts, boundary, t, utm)
-            gap = gap[~gap.geometry.is_empty]
-            for geom in gap.geometry:
-                rows.append({"area": area, "facility_type": ftype, "threshold_m": t, "geom": geom})
+            geom = Polygon()   # EMPTY = "calculated, nothing uncovered"
+            if not covered:
+                gap = coverage.buffer_gaps(pts, boundary, t, utm)
+                gap = gap[~gap.geometry.is_empty]
+                if len(gap):
+                    geom = gap.geometry.union_all()
+                    if t % 1000 == 0:   # print only whole kilometres, not all 91 steps
+                        pct = 100 * gap.to_crs(utm).geometry.area.sum() / city_area
+                        print(f"      within {t // 1000} km: {pct:4.1f}% of the city is NOT covered")
+                else:
+                    covered = True
+                    print(f"      within {t / 1000:.1f} km and farther: whole city covered")
+            rows.append({"area": area, "facility_type": ftype, "threshold_m": t, "geom": geom})
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM coverage_gaps WHERE area = :a"), {"a": area})
     if rows:
         gpd.GeoDataFrame(rows, geometry="geom", crs=4326).to_postgis(
             "coverage_gaps", engine, if_exists="append", index=False)
-    print(f"[coverage] wrote {len(rows)} gap polygons")
+    print(f"[coverage] wrote {len(rows)} row(s)")
 
 
 def run_critical(area: str) -> None:
