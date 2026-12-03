@@ -31,7 +31,7 @@ export const NEAREST_TARGETS = FACILITY_LAYERS.map((l) => l.id);
 export const HAZARD_LAYERS = [
   { id: "fault", label: "Active faults", color: "#b5179e" },
   { id: "liquefaction", label: "Liquefaction", color: "#d9480f" },
-  { id: "ground_shaking", label: "Ground shaking", color: "#e67700" },
+  { id: "earthquake_landslide", label: "Earthquake-induced landslide", color: "#7f5539" },
 ];
 
 export const COVERAGE_TYPES = ["hospital", "fire_station", "evacuation"];

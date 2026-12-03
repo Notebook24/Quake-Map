@@ -8,7 +8,7 @@
 export const HAZARD_NAMES = {
   fault: "Near an active fault",
   liquefaction: "Liquefaction zone",
-  ground_shaking: "Ground shaking zone",
+  earthquake_landslide: "Earthquake-induced landslide zone",
 };
 
 export function placeAddress(attrs = {}, area) {

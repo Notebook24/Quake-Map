@@ -4,6 +4,7 @@
 //   active .............. which layers are switched on (LayerControl -> layer components)
 //   origin, target, mode  what the user is asking     (map click, RoutePanel -> useNearest)
 //   selected ............ the place whose detail panel is open (dot click -> PlaceCard)
+//   sidebarOpen ......... whether the left panel is shown (the < / > tab on the map edge)
 //
 // DATA FLOW:  user click -> App state -> useNearest -> api/client.js -> FastAPI /nearest
 //             -> result -> route line on MapView + numbers in RoutePanel
@@ -34,6 +35,9 @@ export default function App() {
   const [target, setTarget] = useState("hospital");
   const [mode, setMode] = useState("drive");
   const nearest = useNearest();
+
+  // Left panel open/closed (the < / > tab on the map edge).
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   // Detail panel: {place, layer} for the dot the user clicked, or null.
   const [selected, setSelected] = useState(null);
@@ -95,7 +99,7 @@ export default function App() {
   if (!area) return <div className="splash"><p>Loading map...</p></div>;
 
   return (
-    <div className="app">
+    <div className={`app${sidebarOpen ? "" : " collapsed"}`}>
       <aside className="sidebar">
         <header>
           <h1>Quake Map</h1>
@@ -115,6 +119,18 @@ export default function App() {
       </aside>
 
       <main className="stage">
+        <button
+          type="button"
+          className="sidebar-toggle"
+          onClick={() => setSidebarOpen((o) => !o)}
+          aria-expanded={sidebarOpen}
+          aria-label={sidebarOpen ? "Hide side panel" : "Show side panel"}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" />
+          </svg>
+        </button>
+
         <MapView
           area={area}
           origin={origin}

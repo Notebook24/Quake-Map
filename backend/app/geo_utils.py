@@ -14,7 +14,7 @@ import osmnx as ox
 import requests
 from osmnx._errors import ResponseStatusCodeError
 
-from app.config import get_area
+from app.config import PROJECT_ROOT, get_area
 
 
 def feature(geometry, properties: dict) -> dict:
@@ -31,12 +31,23 @@ def feature_collection(features: list[dict]) -> dict:
 @lru_cache(maxsize=8)
 def get_boundary(area: str) -> gpd.GeoDataFrame:
     """
-    The city polygon (EPSG:4326), geocoded from the place name in areas.yaml.
-    Used to clip hazard files, validate evacuation-center coordinates and
-    compute coverage gaps. Needs internet (Nominatim); scripts only, never the live API.
+    The city polygon (EPSG:4326). The first call geocodes the place name from areas.yaml with
+    Nominatim (needs internet, can hang on a bad connection) and SAVES the result to
+    data/processed/<area>/boundary.geojson; every later call reads that file, so scripts don't
+    depend on the network again. Delete the file to force a fresh download.
+    Used to clip hazard files, validate evacuation-center coordinates and compute coverage gaps.
     """
-    gdf = ox.geocode_to_gdf(get_area(area)["name"])
-    return gdf[["geometry"]].to_crs(4326)
+    cache = PROJECT_ROOT / "data" / "processed" / area / "boundary.geojson"
+    if cache.exists():
+        return gpd.read_file(cache).to_crs(4326)[["geometry"]]
+
+    print(f"Downloading the {area} boundary from Nominatim ...", flush=True)
+    ox.settings.requests_timeout = 60   # fail after 60 s instead of waiting minutes on a stalled connection
+    gdf = with_retries(ox.geocode_to_gdf, get_area(area)["name"], tries=3, wait=10)
+    gdf = gdf[["geometry"]].to_crs(4326)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    gdf.to_file(cache, driver="GeoJSON")
+    return gdf
 
 
 def with_retries(fn, *args, tries: int = 5, wait: int = 20, **kwargs):

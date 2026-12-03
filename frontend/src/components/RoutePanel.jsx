@@ -1,36 +1,30 @@
 // RoutePanel.jsx - pick what you're looking for, then click the map.
 // Shows the nearest facility, road distance and estimated minutes returned by GET /nearest.
-// The "Find nearest" list holds every facility type, grouped like the layer checkboxes.
+// "Find nearest" uses the custom FacilitySelect (icons + group headings); Travel is a two-button
+// toggle under it, so nothing sits side by side and overflows the sidebar.
 // USED BY App.jsx. State (target, mode, result) lives in App.jsx / useNearest.
 import { FACILITY_LAYERS, NEAREST_TARGETS } from "../config/layers";
+import FacilitySelect from "./FacilitySelect";
 
 const OPTIONS = FACILITY_LAYERS.filter((l) => NEAREST_TARGETS.includes(l.id));
-const GROUPS = [...new Set(OPTIONS.map((l) => l.group))];
 
 export default function RoutePanel({ target, onTarget, mode, onMode, origin, result, loading, error, onClear }) {
   return (
     <section className="panel route">
       <h2>Nearest by road</h2>
-      <div className="row">
-        <label className="field grow">
-          <span>Find nearest</span>
-          <select value={target} onChange={(e) => onTarget(e.target.value)}>
-            {GROUPS.map((g) => (
-              <optgroup key={g} label={g}>
-                {OPTIONS.filter((l) => l.group === g).map((l) => (
-                  <option key={l.id} value={l.id}>{l.label}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>Travel</span>
-          <select value={mode} onChange={(e) => onMode(e.target.value)}>
-            <option value="drive">Driving</option>
-            <option value="walk">Walking</option>
-          </select>
-        </label>
+
+      <div className="field">
+        <span>Find nearest</span>
+        <FacilitySelect value={target} onChange={onTarget} options={OPTIONS} label="Find nearest" />
+      </div>
+
+      <div className="field" style={{ marginTop: 10 }}>
+        <span>Travel</span>
+        <div className="dr-modes seg" role="group" aria-label="Travel mode">
+          {[["drive", "Driving"], ["walk", "Walking"]].map(([id, text]) => (
+            <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)}>{text}</button>
+          ))}
+        </div>
       </div>
 
       {!origin && <p className="hint">Click anywhere on the map to set your location.</p>}

@@ -22,6 +22,18 @@ function Recenter({ center, zoom, areaKey }) {
   return null;
 }
 
+// Leaflet doesn't notice when its container changes size (e.g. the sidebar collapses),
+// so watch the container and tell Leaflet to redraw into the new size.
+function ResizeWatcher() {
+  const map = useMap();
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(map.getContainer());
+    return () => ro.disconnect();
+  }, [map]);
+  return null;
+}
+
 // Zoom to a newly found Directions route so the whole trip is visible.
 function FitRoute({ geometry }) {
   const map = useMap();
@@ -58,6 +70,7 @@ export default function MapView({ area, origin, route, destination, directions, 
       <Recenter center={area.center} zoom={area.zoom} areaKey={area.key} />
       <ClickCatcher onClick={onMapClick} />
       <IconZoomScale />
+      <ResizeWatcher />
 
       {children}
 

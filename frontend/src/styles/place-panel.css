@@ -1,4 +1,5 @@
-/* place-panel.css - the Google-Maps-style detail panel (PlaceCard) and the richer hover preview.
+/* place-panel.css - the Google-Maps-style detail panel (PlaceCard), the hover preview,
+   the Directions panel, facility icons, the custom FacilitySelect dropdown and the collapsible sidebar.
    Imported by components/PlaceCard.jsx. Uses the colour variables from index.css. */
 :root { --ok: #137333; }
 @media (prefers-color-scheme: dark) { :root { --ok: #81c995; } }
@@ -144,3 +145,76 @@
 
 /* Long error messages wrap inside the panel instead of scrolling sideways. */
 .error, .hint { overflow-wrap: anywhere; }
+
+/* ---------- FacilitySelect (custom dropdown) ---------- */
+.fs { position: relative; }
+.fs-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px;
+  font: inherit; font-size: 0.95rem; text-align: left; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+}
+.fs-btn:hover { border-color: var(--muted); }
+.fs-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.fs-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-chev { flex: none; color: var(--muted); transition: transform 0.15s ease; }
+.fs-btn[aria-expanded="true"] .fs-chev { transform: rotate(180deg); }
+
+.fs-list {
+  position: fixed; z-index: 2000; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+}
+/* groups: a thin divider between them and a quiet uppercase heading */
+.fs-list > div + div { margin-top: 6px; padding-top: 2px; border-top: 1px solid var(--line); }
+.fs-group {
+  padding: 10px 10px 4px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--muted);
+}
+.fs-list > div:first-child .fs-group { padding-top: 4px; }
+
+.fs-opt {
+  display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px;
+  font-size: 0.92rem; cursor: pointer;
+}
+.fs-opt[data-active="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.fs-opt[aria-selected="true"] { font-weight: 600; }
+.fs-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-check { flex: none; margin-left: auto; color: var(--accent); }
+
+/* segmented Travel buttons reuse .dr-modes; no top gap inside a field */
+.dr-modes.seg { margin-top: 0; }
+
+/* ---------- no sideways scrolling in the sidebar ---------- */
+.sidebar { overflow-x: hidden; }
+.sidebar > * { min-width: 0; }
+.layers .row select { flex: 1; min-width: 0; }
+.check { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- collapsible sidebar (the < / > tab) ---------- */
+.sidebar-toggle {
+  position: absolute; z-index: 640; top: 50%; left: 0; transform: translateY(-50%);
+  width: 22px; height: 60px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-left: 0;
+  border-radius: 0 10px 10px 0; box-shadow: 2px 1px 6px rgba(0, 0, 0, 0.25);
+}
+.sidebar-toggle:hover { background: var(--paper); }
+.sidebar-toggle svg { transition: transform 0.15s ease; }
+.app.collapsed .sidebar-toggle svg { transform: rotate(180deg); }
+
+.app { grid-template-columns: 340px minmax(0, 1fr); }
+.app.collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+.app.collapsed .sidebar { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+
+@media (max-width: 760px) {
+  .app, .app.collapsed { grid-template-columns: minmax(0, 1fr); }
+  .app { grid-template-rows: 55vh 1fr; }
+  .app.collapsed { grid-template-rows: 1fr 0; }
+  /* on phones the sidebar sits under the map, so the tab sits on the bottom edge and points down/up */
+  .sidebar-toggle {
+    top: auto; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 64px; height: 22px; border: 1px solid var(--line); border-bottom: 0;
+    border-radius: 10px 10px 0 0; box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.25);
+  }
+  .sidebar-toggle svg { transform: rotate(-90deg); }              /* open: points down = hide */
+  .app.collapsed .sidebar-toggle svg { transform: rotate(90deg); } /* collapsed: points up = show */
+}
